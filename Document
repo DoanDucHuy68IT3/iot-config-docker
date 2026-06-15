@@ -1,0 +1,37 @@
+-- 1. Bảng Users (Giữ nguyên cấu trúc liên kết)
+CREATE TABLE users (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    username NVARCHAR(255) NOT NULL UNIQUE,
+    email NVARCHAR(255) NOT NULL,
+    created_at DATETIME2 DEFAULT GETDATE(),
+    blynk_token NVARCHAR(255)
+);
+
+-- 2. Bảng Devices (Thay đổi: device_code làm Khóa chính dạng chuỗi)
+CREATE TABLE devices (
+    device_code NVARCHAR(100) PRIMARY KEY, -- Khóa chính dạng String/Chuỗi theo Entity mới
+    user_id BIGINT NOT NULL,
+    [name] NVARCHAR(255) NOT NULL,
+    created_at DATETIME2 DEFAULT GETDATE(),
+    CONSTRAINT FK_Devices_Users FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 3. Bảng Device_Logs (Thay đổi: Liên kết trực tiếp qua cột device_code thay vì ID tự tăng)
+CREATE TABLE device_logs (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    device_code NVARCHAR(100) NOT NULL,    -- Khóa ngoại kiểu chuỗi đồng nhất với bảng devices
+    temperature FLOAT,
+    humidity FLOAT,
+    soil_moisture FLOAT,
+    recorded_at DATETIME2 DEFAULT GETDATE(),
+    CONSTRAINT FK_Logs_Devices_Code FOREIGN KEY (device_code) REFERENCES devices(device_code) ON DELETE CASCADE
+);
+
+---
+-- Tối ưu hóa Index hiệu năng truy vấn cho cấu trúc mới
+
+-- Index hỗ trợ tìm kiếm thiết bị thuộc quản lý của User nhanh hơn
+CREATE INDEX IX_Devices_User_Id ON devices(user_id);
+
+-- Index hỗ trợ việc truy xuất lịch sử log theo mã thiết bị và sắp xếp theo thời gian mới nhất
+CREATE INDEX IX_Device_Logs_Code_Time ON device_logs(device_code, recorded_at DESC);
